@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account Settings</title>
+<style>
+  :root {
+    --ink: #12161c;
+    --panel: #171c24;
+    --panel-border: #262d3a;
+    --field-bg: #1d232d;
+    --field-border: #2c3442;
+    --field-border-focus: #6fb3a8;
+    --text-primary: #e8ebef;
+    --text-muted: #8b94a3;
+    --text-faint: #5b6577;
+    --accent: #6fb3a8;
+    --accent-dim: #4d8079;
+    --error: #e0785f;
+    --success: #6fb3a8;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ink);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(111,179,168,0.06), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(111,179,168,0.05), transparent 40%);
+    color: var(--text-primary);
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 460px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 36px 32px 32px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+
+  .eyebrow {
+    font-family: 'Consolas', 'SFMono-Regular', Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 8px;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 13.5px;
+    margin: 0 0 28px;
+    line-height: 1.5;
+  }
+
+  form { display: flex; flex-direction: column; gap: 18px; }
+
+  .field { display: flex; flex-direction: column; gap: 7px; }
+
+  label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
+  }
+
+  .hint {
+    font-family: 'Consolas', 'SFMono-Regular', Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--text-faint);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .input-wrap { position: relative; }
+
+  input {
+    width: 100%;
+    background: var(--field-bg);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    padding: 11px 13px;
+    font-size: 14.5px;
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    font-family: inherit;
+  }
+
+  input::placeholder { color: var(--text-faint); }
+
+  input:focus {
+    border-color: var(--field-border-focus);
+    box-shadow: 0 0 0 3px rgba(111,179,168,0.15);
+  }
+
+  .field.invalid input {
+    border-color: var(--error);
+  }
+
+  .field.invalid input:focus {
+    box-shadow: 0 0 0 3px rgba(224,120,95,0.15);
+  }
+
+  .field.valid input {
+    border-color: var(--success);
+  }
+
+  .error-msg {
+    font-size: 12px;
+    color: var(--error);
+    min-height: 0;
+    display: none;
+    line-height: 1.4;
+  }
+
+  .field.invalid .error-msg { display: block; }
+
+  .toggle-visibility {
+    position: absolute;
+    right: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--text-faint);
+    font-size: 11px;
+    font-family: 'Consolas', 'SFMono-Regular', Menlo, monospace;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    padding: 4px 6px;
+    text-transform: uppercase;
+  }
+
+  .toggle-visibility:hover { color: var(--accent); }
+
+  .strength-row {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+  }
+
+  .strength-bar {
+    height: 3px;
+    flex: 1;
+    border-radius: 2px;
+    background: var(--field-border);
+    transition: background 0.2s ease;
+  }
+
+  .strength-label {
+    font-family: 'Consolas', 'SFMono-Regular', Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--text-faint);
+    margin-top: 4px;
+  }
+
+  button[type="submit"] {
+    margin-top: 8px;
+    background: var(--accent);
+    color: #0d1410;
+    border: none;
+    border-radius: var(--radius);
+    padding: 13px 16px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.05s ease;
+    letter-spacing: 0.01em;
+  }
+
+  button[type="submit"]:hover { background: #7fc0b6; }
+  button[type="submit"]:active { transform: scale(0.99); }
+
+  button[type="submit"]:disabled {
+    background: var(--field-border);
+    color: var(--text-faint);
+    cursor: not-allowed;
+  }
+
+  .status-banner {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: rgba(111,179,168,0.1);
+    border: 1px solid rgba(111,179,168,0.35);
+    color: var(--success);
+    border-radius: var(--radius);
+    padding: 11px 13px;
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  .status-banner.show { display: flex; }
+
+  .status-banner svg { flex-shrink: 0; }
+
+  @media (max-width: 480px) {
+    .card { padding: 28px 20px 24px; border-radius: 14px; }
+    h1 { font-size: 19px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <p class="eyebrow">Account · Settings</p>
+  <h1>Update your details</h1>
+  <p class="subtitle">Changes to your name and email take effect immediately. Leave the password fields blank if you don't want to change it.</p>
+
+  <form id="settingsForm" novalidate>
+
+    <div class="field" id="field-name">
+      <label for="fullName">Full name</label>
+      <div class="input-wrap">
+        <input type="text" id="fullName" name="fullName" placeholder="Jordan Lee" autocomplete="name">
+      </div>
+      <p class="error-msg" id="error-name">Enter your full name (first and last).</p>
+    </div>
+
+    <div class="field" id="field-email">
+      <label for="email">Email address</label>
+      <div class="input-wrap">
+        <input type="text" id="email" name="email" placeholder="jordan@company.com" autocomplete="email">
+      </div>
+      <p class="error-msg" id="error-email">Enter a valid email address.</p>
+    </div>
+
+    <div class="field" id="field-password">
+      <label for="password">New password <span class="hint">min. 8 characters</span></label>
+      <div class="input-wrap">
+        <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="new-password">
+        <button type="button" class="toggle-visibility" data-target="password">Show</button>
+      </div>
+      <div class="strength-row" id="strengthRow" style="display:none;">
+        <div class="strength-bar"></div>
+        <div class="strength-bar"></div>
+        <div class="strength-bar"></div>
+      </div>
+      <p class="strength-label" id="strengthLabel"></p>
+      <p class="error-msg" id="error-password">Password must be at least 8 characters, with a number and a letter.</p>
+    </div>
+
+    <div class="field" id="field-confirm">
+      <label for="confirmPassword">Confirm new password</label>
+      <div class="input-wrap">
+        <input type="password" id="confirmPassword" name="confirmPassword" placeholder="••••••••" autocomplete="new-password">
+        <button type="button" class="toggle-visibility" data-target="confirmPassword">Show</button>
+      </div>
+      <p class="error-msg" id="error-confirm">Passwords don't match.</p>
+    </div>
+
+    <button type="submit" id="submitBtn">Save settings</button>
+
+    <div class="status-banner" id="statusBanner">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M13.5 4.5L6 12L2.5 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Settings saved successfully.</span>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  const form = document.getElementById('settingsForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const statusBanner = document.getElementById('statusBanner');
+
+  const fields = {
+    fullName: document.getElementById('fullName'),
+    email: document.getElementById('email'),
+    password: document.getElementById('password'),
+    confirmPassword: document.getElementById('confirmPassword'),
+  };
+
+  const fieldWraps = {
+    fullName: document.getElementById('field-name'),
+    email: document.getElementById('field-email'),
+    password: document.getElementById('field-password'),
+    confirmPassword: document.getElementById('field-confirm'),
+  };
+
+  // Toggle password visibility
+  document.querySelectorAll('.toggle-visibility').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetInput = document.getElementById(btn.dataset.target);
+      const isPassword = targetInput.type === 'password';
+      targetInput.type = isPassword ? 'text' : 'password';
+      btn.textContent = isPassword ? 'Hide' : 'Show';
+    });
+  });
+
+  function setValidity(name, isValid, isEmptyOptional) {
+    const wrap = fieldWraps[name];
+    if (isEmptyOptional) {
+      wrap.classList.remove('invalid', 'valid');
+      return;
+    }
+    wrap.classList.toggle('invalid', !isValid);
+    wrap.classList.toggle('valid', isValid);
+  }
+
+  function validateName(showState = true) {
+    const value = fields.fullName.value.trim();
+    const isValid = value.length >= 2 && value.split(/\s+/).length >= 2;
+    if (showState) setValidity('fullName', isValid, false);
+    return isValid;
+  }
+
+  function validateEmail(showState = true) {
+    const value = fields.email.value.trim();
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const isValid = re.test(value);
+    if (showState) setValidity('email', isValid, false);
+    return isValid;
+  }
+
+  function passwordStrength(value) {
+    let score = 0;
+    if (value.length >= 8) score++;
+    if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score++;
+    if (/\d/.test(value) && /[^A-Za-z0-9]/.test(value)) score++;
+    return score; // 0-3
+  }
+
+  function updateStrengthUI() {
+    const value = fields.password.value;
+    const row = document.getElementById('strengthRow');
+    const label = document.getElementById('strengthLabel');
+    const bars = row.querySelectorAll('.strength-bar');
+
+    if (!value) {
+      row.style.display = 'none';
+      label.textContent = '';
+      return;
+    }
+    row.style.display = 'flex';
+    const score = passwordStrength(value);
+    const colors = ['#e0785f', '#e0a35f', '#6fb3a8'];
+    const labels = ['Weak', 'Okay', 'Strong'];
+    bars.forEach((bar, i) => {
+      bar.style.background = i < Math.max(score, 1) ? colors[Math.max(score - 1, 0)] : 'var(--field-border)';
+    });
+    label.textContent = labels[Math.max(score - 1, 0)];
+    label.style.color = colors[Math.max(score - 1, 0)];
+  }
+
+  function validatePassword(showState = true) {
+    const value = fields.password.value;
+    if (value.length === 0) {
+      if (showState) setValidity('password', false, true);
+      return true; // optional: blank means "no change"
+    }
+    const isValid = value.length >= 8 && /[A-Za-z]/.test(value) && /\d/.test(value);
+    if (showState) setValidity('password', isValid, false);
+    return isValid;
+  }
+
+  function validateConfirm(showState = true) {
+    const pw = fields.password.value;
+    const confirm = fields.confirmPassword.value;
+    if (pw.length === 0 && confirm.length === 0) {
+      if (showState) setValidity('confirmPassword', false, true);
+      return true;
+    }
+    const isValid = pw === confirm && confirm.length > 0;
+    if (showState) setValidity('confirmPassword', isValid, false);
+    return isValid;
+  }
+
+  fields.fullName.addEventListener('input', () => validateName());
+  fields.email.addEventListener('input', () => validateEmail());
+  fields.password.addEventListener('input', () => {
+    updateStrengthUI();
+    validatePassword();
+    validateConfirm();
+  });
+  fields.confirmPassword.addEventListener('input', () => validateConfirm());
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    statusBanner.classList.remove('show');
+
+    const nameOk = validateName();
+    const emailOk = validateEmail();
+    const pwOk = validatePassword();
+    const confirmOk = validateConfirm();
+
+    const allValid = nameOk && emailOk && pwOk && confirmOk;
+
+    if (!allValid) {
+      const firstInvalid = form.querySelector('.field.invalid input');
+      if (firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving…';
+
+    // Simulate a save request
+    setTimeout(() => {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Save settings';
+      statusBanner.classList.add('show');
+    }, 700);
+  });
+</script>
+
+</body>
+</html>
