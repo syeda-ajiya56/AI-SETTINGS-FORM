@@ -130,12 +130,16 @@
   .error-msg {
     font-size: 12px;
     color: var(--error);
-    min-height: 0;
-    display: none;
     line-height: 1.4;
+    margin: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
   }
 
-  .field.invalid .error-msg { display: block; }
+  .error-msg:empty { display: none; }
+
+  .error-msg svg { flex-shrink: 0; margin-top: 2px; }
 
   .toggle-visibility {
     position: absolute;
@@ -154,6 +158,13 @@
   }
 
   .toggle-visibility:hover { color: var(--accent); }
+
+  .toggle-visibility:focus-visible {
+    outline: 2px solid var(--field-border-focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
 
   .strength-row {
     display: flex;
@@ -199,6 +210,11 @@
     cursor: not-allowed;
   }
 
+  button[type="submit"]:focus-visible {
+    outline: 2px solid var(--field-border-focus);
+    outline-offset: 3px;
+  }
+
   .status-banner {
     display: none;
     align-items: center;
@@ -238,47 +254,51 @@
     <div class="field" id="field-name">
       <label for="fullName">Full name</label>
       <div class="input-wrap">
-        <input type="text" id="fullName" name="fullName" placeholder="Jordan Lee" autocomplete="name">
+        <input type="text" id="fullName" name="fullName" placeholder="Jordan Lee" autocomplete="name"
+          required aria-required="true" aria-invalid="false" aria-describedby="error-name">
       </div>
-      <p class="error-msg" id="error-name">Enter your full name (first and last).</p>
+      <p class="error-msg" id="error-name" aria-live="polite" aria-atomic="true"></p>
     </div>
 
     <div class="field" id="field-email">
       <label for="email">Email address</label>
       <div class="input-wrap">
-        <input type="text" id="email" name="email" placeholder="jordan@company.com" autocomplete="email">
+        <input type="email" id="email" name="email" placeholder="jordan@company.com" autocomplete="email"
+          required aria-required="true" aria-invalid="false" aria-describedby="error-email">
       </div>
-      <p class="error-msg" id="error-email">Enter a valid email address.</p>
+      <p class="error-msg" id="error-email" aria-live="polite" aria-atomic="true"></p>
     </div>
 
     <div class="field" id="field-password">
-      <label for="password">New password <span class="hint">min. 8 characters</span></label>
+      <label for="password">New password <span class="hint" id="password-hint">min. 8 characters</span></label>
       <div class="input-wrap">
-        <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="new-password">
-        <button type="button" class="toggle-visibility" data-target="password">Show</button>
+        <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="new-password"
+          aria-invalid="false" aria-describedby="password-hint error-password">
+        <button type="button" class="toggle-visibility" data-target="password" aria-label="Show password" aria-pressed="false">Show</button>
       </div>
-      <div class="strength-row" id="strengthRow" style="display:none;">
+      <div class="strength-row" id="strengthRow" style="display:none;" aria-hidden="true">
         <div class="strength-bar"></div>
         <div class="strength-bar"></div>
         <div class="strength-bar"></div>
       </div>
-      <p class="strength-label" id="strengthLabel"></p>
-      <p class="error-msg" id="error-password">Password must be at least 8 characters, with a number and a letter.</p>
+      <p class="strength-label" id="strengthLabel" aria-live="polite"></p>
+      <p class="error-msg" id="error-password" aria-live="polite" aria-atomic="true"></p>
     </div>
 
     <div class="field" id="field-confirm">
       <label for="confirmPassword">Confirm new password</label>
       <div class="input-wrap">
-        <input type="password" id="confirmPassword" name="confirmPassword" placeholder="••••••••" autocomplete="new-password">
-        <button type="button" class="toggle-visibility" data-target="confirmPassword">Show</button>
+        <input type="password" id="confirmPassword" name="confirmPassword" placeholder="••••••••" autocomplete="new-password"
+          aria-invalid="false" aria-describedby="error-confirm">
+        <button type="button" class="toggle-visibility" data-target="confirmPassword" aria-label="Show confirm password" aria-pressed="false">Show</button>
       </div>
-      <p class="error-msg" id="error-confirm">Passwords don't match.</p>
+      <p class="error-msg" id="error-confirm" aria-live="polite" aria-atomic="true"></p>
     </div>
 
     <button type="submit" id="submitBtn">Save settings</button>
 
-    <div class="status-banner" id="statusBanner">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <div class="status-banner" id="statusBanner" role="status" aria-live="polite" aria-atomic="true">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path d="M13.5 4.5L6 12L2.5 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <span>Settings saved successfully.</span>
@@ -306,30 +326,65 @@
     confirmPassword: document.getElementById('field-confirm'),
   };
 
-  // Toggle password visibility
+  const errorEls = {
+    fullName: document.getElementById('error-name'),
+    email: document.getElementById('error-email'),
+    password: document.getElementById('error-password'),
+    confirmPassword: document.getElementById('error-confirm'),
+  };
+
+  const errorMessages = {
+    fullName: 'Enter your full name (first and last).',
+    email: 'Enter a valid email address.',
+    password: 'Password must be at least 8 characters, with a letter and a number.',
+    confirmPassword: "Passwords don't match.",
+  };
+
+  // Tracks whether the user has interacted with (blurred) a field yet, so
+  // errors don't flash while someone is still typing their first entry.
+  const touched = { fullName: false, email: false, password: false, confirmPassword: false };
+
+  const toggleFieldLabel = { password: 'password', confirmPassword: 'confirm password' };
+
+  // Toggle password visibility (keyboard accessible: real <button>, Enter/Space work natively)
   document.querySelectorAll('.toggle-visibility').forEach(btn => {
     btn.addEventListener('click', () => {
-      const targetInput = document.getElementById(btn.dataset.target);
-      const isPassword = targetInput.type === 'password';
-      targetInput.type = isPassword ? 'text' : 'password';
-      btn.textContent = isPassword ? 'Hide' : 'Show';
+      const targetId = btn.dataset.target;
+      const targetInput = document.getElementById(targetId);
+      const willShow = targetInput.type === 'password';
+      targetInput.type = willShow ? 'text' : 'password';
+      btn.textContent = willShow ? 'Hide' : 'Show';
+      btn.setAttribute('aria-label', `${willShow ? 'Hide' : 'Show'} ${toggleFieldLabel[targetId]}`);
+      btn.setAttribute('aria-pressed', String(willShow));
     });
   });
 
-  function setValidity(name, isValid, isEmptyOptional) {
+  // Applies (or clears) the invalid/valid state for a field: CSS classes for the
+  // visual style, aria-invalid for assistive tech, and the error message text
+  // itself (which doubles as the aria-live announcement, since screen readers
+  // announce on text content changes, not just visibility changes).
+  function setFieldState(name, isValid, isEmptyOptional) {
     const wrap = fieldWraps[name];
+    const input = fields[name];
+    const errorEl = errorEls[name];
+
     if (isEmptyOptional) {
       wrap.classList.remove('invalid', 'valid');
+      input.setAttribute('aria-invalid', 'false');
+      errorEl.textContent = '';
       return;
     }
+
     wrap.classList.toggle('invalid', !isValid);
     wrap.classList.toggle('valid', isValid);
+    input.setAttribute('aria-invalid', String(!isValid));
+    errorEl.textContent = isValid ? '' : errorMessages[name];
   }
 
   function validateName(showState = true) {
     const value = fields.fullName.value.trim();
-    const isValid = value.length >= 2 && value.split(/\s+/).length >= 2;
-    if (showState) setValidity('fullName', isValid, false);
+    const isValid = value.length >= 2 && value.split(/\s+/).filter(Boolean).length >= 2;
+    if (showState) setFieldState('fullName', isValid, false);
     return isValid;
   }
 
@@ -337,7 +392,7 @@
     const value = fields.email.value.trim();
     const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const isValid = re.test(value);
-    if (showState) setValidity('email', isValid, false);
+    if (showState) setFieldState('email', isValid, false);
     return isValid;
   }
 
@@ -374,11 +429,11 @@
   function validatePassword(showState = true) {
     const value = fields.password.value;
     if (value.length === 0) {
-      if (showState) setValidity('password', false, true);
+      if (showState) setFieldState('password', false, true);
       return true; // optional: blank means "no change"
     }
     const isValid = value.length >= 8 && /[A-Za-z]/.test(value) && /\d/.test(value);
-    if (showState) setValidity('password', isValid, false);
+    if (showState) setFieldState('password', isValid, false);
     return isValid;
   }
 
@@ -386,26 +441,60 @@
     const pw = fields.password.value;
     const confirm = fields.confirmPassword.value;
     if (pw.length === 0 && confirm.length === 0) {
-      if (showState) setValidity('confirmPassword', false, true);
+      if (showState) setFieldState('confirmPassword', false, true);
       return true;
     }
     const isValid = pw === confirm && confirm.length > 0;
-    if (showState) setValidity('confirmPassword', isValid, false);
+    if (showState) setFieldState('confirmPassword', isValid, false);
     return isValid;
   }
 
-  fields.fullName.addEventListener('input', () => validateName());
-  fields.email.addEventListener('input', () => validateEmail());
+  // Full name: trim on blur, only surface errors live once the user has left the field
+  fields.fullName.addEventListener('blur', () => {
+    fields.fullName.value = fields.fullName.value.trim().replace(/\s+/g, ' ');
+    touched.fullName = true;
+    validateName();
+  });
+  fields.fullName.addEventListener('input', () => { if (touched.fullName) validateName(); });
+
+  // Email: trim on blur, same touched-gated live validation
+  fields.email.addEventListener('blur', () => {
+    fields.email.value = fields.email.value.trim();
+    touched.email = true;
+    validateEmail();
+  });
+  fields.email.addEventListener('input', () => { if (touched.email) validateEmail(); });
+
+  // Password: strength meter always updates live; error/confirm-match only after touch
   fields.password.addEventListener('input', () => {
     updateStrengthUI();
+    if (touched.password) validatePassword();
+    if (touched.confirmPassword) validateConfirm();
+  });
+  fields.password.addEventListener('blur', () => {
+    touched.password = true;
     validatePassword();
     validateConfirm();
   });
-  fields.confirmPassword.addEventListener('input', () => validateConfirm());
+
+  fields.confirmPassword.addEventListener('input', () => { if (touched.confirmPassword) validateConfirm(); });
+  fields.confirmPassword.addEventListener('blur', () => {
+    touched.confirmPassword = true;
+    validateConfirm();
+  });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     statusBanner.classList.remove('show');
+
+    // Normalize whitespace before validating/"saving"
+    fields.fullName.value = fields.fullName.value.trim().replace(/\s+/g, ' ');
+    fields.email.value = fields.email.value.trim();
+
+    touched.fullName = true;
+    touched.email = true;
+    touched.password = true;
+    touched.confirmPassword = true;
 
     const nameOk = validateName();
     const emailOk = validateEmail();
@@ -421,11 +510,13 @@
     }
 
     submitBtn.disabled = true;
+    submitBtn.setAttribute('aria-busy', 'true');
     submitBtn.textContent = 'Saving…';
 
     // Simulate a save request
     setTimeout(() => {
       submitBtn.disabled = false;
+      submitBtn.removeAttribute('aria-busy');
       submitBtn.textContent = 'Save settings';
       statusBanner.classList.add('show');
     }, 700);
